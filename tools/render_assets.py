@@ -1,213 +1,17 @@
-"""Render key faces, action icons and preview images with Pillow."""
+"""Render action-list icons and preview images with Pillow.
+
+Key faces live in ``tile_art.py``; this module draws page icons, the plugin
+icon copies and the two preview images. The build script imports both.
+"""
 from __future__ import annotations
 
-from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
+
+from tile_art import font, gradient_bg, hx, mix, rgba, render_key
 
 ROOT = Path(__file__).resolve().parent.parent
-FONT_CANDIDATES = {
-    "bold": ["C:/Windows/Fonts/segoeuib.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"],
-    "regular": ["C:/Windows/Fonts/segoeui.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf",
-                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"],
-}
-FONT_PATHS = {}
-for weight, candidates in FONT_CANDIDATES.items():
-    for candidate in candidates:
-        if Path(candidate).exists():
-            FONT_PATHS[weight] = candidate
-            break
-    else:
-        raise FileNotFoundError(f"No usable {weight} font found")
-
-
-@lru_cache(maxsize=None)
-def font(size: float, weight: str = "bold") -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(FONT_PATHS[weight], max(1, int(round(size))))
-
-
-def hx(value: str):
-    value = value.lstrip("#")
-    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
-
-
-def mix(a, b, t: float):
-    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
-
-
-def rgba(color, alpha: int):
-    return (color[0], color[1], color[2], alpha)
-
-
-def wrap_words(text: str, fnt: ImageFont.FreeTypeFont, max_width: float) -> list[str]:
-    words = text.split()
-    lines: list[str] = []
-    current = ""
-    probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
-    for word in words:
-        trial = word if not current else f"{current} {word}"
-        if probe.textlength(trial, font=fnt) <= max_width or not current:
-            current = trial
-        else:
-            lines.append(current)
-            current = word
-    if current:
-        lines.append(current)
-    # Avoid a lonely short word on the second line (for example "Lock Audio" / "1").
-    if len(lines) == 2 and len(words) > 1:
-        best = lines
-        best_w = max(probe.textlength(line, font=fnt) for line in lines)
-        for cut in range(1, len(words)):
-            a, b = " ".join(words[:cut]), " ".join(words[cut:])
-            wa, wb = probe.textlength(a, font=fnt), probe.textlength(b, font=fnt)
-            if wa <= max_width and wb <= max_width and max(wa, wb) < best_w - 0.5:
-                best, best_w = [a, b], max(wa, wb)
-        lines = best
-    return lines
-
-
-def gradient_bg(width: int, height: int, top=(27, 34, 50), bottom=(9, 13, 22)) -> Image.Image:
-    img = Image.new("RGB", (width, height))
-    draw = ImageDraw.Draw(img)
-    for y in range(height):
-        draw.line([(0, y), (width, y)], fill=mix(top, bottom, y / max(1, height - 1)))
-    return img
-
-
-def paste_rounded(base: Image.Image, tile: Image.Image, xy, size: int, radius: int):
-    tile = tile.resize((size, size), Image.LANCZOS)
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size - 1, size - 1], radius=radius, fill=255)
-    base.paste(tile, xy, mask)
-
-
-def render_key(entry: dict) -> Image.Image:
-    """Draw one 144x144 key face at 2x and downsample it."""
-    S, SS = 144, 2
-    W = S * SS
-    accent = hx(entry["accent"])
-    img = gradient_bg(W, W, (27, 34, 50), (9, 13, 22))
-
-    # Soft coloured glow behind the upper-right corner.
-    glow = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([W * 0.45, -W * 0.42, W * 1.35, W * 0.50], fill=rgba(accent, 46))
-    glow = glow.filter(ImageFilter.GaussianBlur(W * 0.09))
-    img = Image.alpha_composite(img.convert("RGBA"), glow).convert("RGB")
-    draw = ImageDraw.Draw(img, "RGBA")
-    P = lambda v: int(round(v * SS))
-
-    # Edge highlight.
-    draw.rounded_rectangle([P(1), P(1), P(143), P(143)], radius=P(12),
-                          outline=(255, 255, 255, 16), width=P(1))
-
-    # Page badge, top left.
-    badge_font = font(8.4 * SS)
-    badge_text = entry["badge"].upper()
-    tw = draw.textlength(badge_text, font=badge_font)
-    pill_w = 23 + tw + 7
-    draw.rounded_rectangle([P(9), P(8), P(9 + pill_w), P(25)], radius=P(8.5),
-                           fill=rgba(accent, 46), outline=rgba(accent, 150), width=P(1))
-    draw.ellipse([P(14), P(13.2), P(19.8), P(19)], fill=rgba(accent, 255))
-    draw.text((P(23), P(16.4)), badge_text, font=badge_font, fill=rgba(mix(accent, (255, 255, 255), 0.35), 255), anchor="lm")
-
-    # Speed lines, top right.
-    for i, length in enumerate((10, 6.5, 3.5)):
-        y = 12.2 + i * 4.2
-        draw.rounded_rectangle([P(134 - length), P(y), P(134), P(y + 2.1)], radius=P(1.05),
-                               fill=rgba(accent, (150 - i * 32)))
-
-    # Action label.
-    label = entry["short"]
-    chosen = None
-    for max_lines, sizes in ((3, [21.5, 20.5, 19.5, 18.5, 17.5, 16.5, 15.5, 14.5, 13.5, 12.5]),
-                             (4, [12.2, 11.4, 10.6, 10.0])):
-        for size in sizes:
-            fnt = font(size * SS)
-            lines = wrap_words(label, fnt, 127 * SS)
-            lh = size * 1.07
-            widest = max(draw.textlength(line, font=fnt) for line in lines) / SS
-            if len(lines) <= max_lines and widest <= 128.5 and len(lines) * lh <= 58:
-                chosen = (size, fnt, lines, lh)
-                break
-        if chosen:
-            break
-    if chosen is None:
-        size = 10.0
-        fnt = font(size * SS)
-        lines = wrap_words(label, fnt, 127 * SS)
-        chosen = (size, fnt, lines, size * 1.06)
-    size, fnt, lines, lh = chosen
-    cy = 61.5
-    for i, line in enumerate(lines):
-        y = cy + (i - (len(lines) - 1) / 2) * lh
-        draw.text((P(72), P(y)), line, font=fnt, fill=(247, 250, 252, 255), anchor="mm")
-
-    # Keycaps along the bottom.
-    labels = entry["capLabels"]
-    mods = entry["capMods"]
-
-    def cap_width(text, cf, pad):
-        return draw.textlength(text, font=font(cf * SS)) / SS + pad * 2
-
-    def draw_cap(x, y, text, cf, cap_h, fill, text_fill):
-        w = cap_width(text, cf, pad)
-        draw.rounded_rectangle([P(x), P(y), P(x + w), P(y + cap_h)], radius=P(min(6, cap_h * 0.28)), fill=fill)
-        draw.text((P(x + w / 2), P(y + cap_h / 2 - 0.3)), text, font=font(cf * SS), fill=text_fill, anchor="mm")
-        return w
-
-    dark_text = (11, 16, 25, 255)
-    cap_light = (238, 243, 250, 255)
-    if len(labels) == 1:
-        cf, cap_h, pad, gap = 16.5, 29.0, 10.0, 0
-        x = 72 - cap_width(labels[0], cf, pad) / 2
-        draw_cap(x, 105.5, labels[0], cf, cap_h, cap_light, dark_text)
-    else:
-        def layout_rows(cf, cap_h, pad, gap, row_gap, rows):
-            widths = [cap_width(t, cf, pad) for t in labels]
-            if rows == 1:
-                return [labels], [widths]
-            best = None
-            for cut in range(1, len(labels)):
-                w1, w2 = sum(widths[:cut]) + gap * (cut - 1), sum(widths[cut:]) + gap * (len(labels) - cut - 1)
-                score = max(w1, w2)
-                if best is None or score < best[0]:
-                    best = (score, cut, w1, w2)
-            _, cut, _, _ = best
-            return [labels[:cut], labels[cut:]], [widths[:cut], widths[cut:]]
-
-        options = [
-            (13.2, 24.0, 6.5, 4.5, 5.5, 1),
-            (11.8, 22.0, 5.5, 4.0, 5.0, 1),
-            (11.8, 20.5, 5.5, 4.2, 5.0, 2),
-            (10.6, 19.0, 5.0, 3.8, 4.5, 2),
-        ]
-        cf, cap_h, pad, gap, row_gap, rows = options[-1]
-        l_rows, w_rows = layout_rows(cf, cap_h, pad, gap, row_gap, rows)
-        for opt in options:
-            cf, cap_h, pad, gap, rg, rows = opt
-            l_rows, w_rows = layout_rows(cf, cap_h, pad, gap, rg, rows)
-            if all(sum(w) + gap * (len(w) - 1) <= 125.5 for w in w_rows):
-                row_gap = rg
-                break
-        total_h = len(l_rows) * cap_h + (len(l_rows) - 1) * row_gap
-        y0 = 135.5 - total_h
-        for r, (row_labels, row_widths) in enumerate(zip(l_rows, w_rows)):
-            row_w = sum(row_widths) + gap * (len(row_labels) - 1)
-            x = 72 - row_w / 2
-            y = y0 + r * (cap_h + row_gap)
-            start = 0
-            for rr in range(r):
-                start += len(l_rows[rr])
-            for j, text in enumerate(row_labels):
-                is_mod = mods[start + j]
-                fill = rgba(accent, 255) if is_mod else cap_light
-                draw_cap(x, y, text, cf, cap_h, fill, dark_text)
-                x += row_widths[j] + gap
-
-    return img.resize((S, S), Image.LANCZOS)
 
 
 def render_icon(page_id: str, accent_hex: str, glyph: str, out_size: int = 64) -> Image.Image:
@@ -279,7 +83,7 @@ def render_icon(page_id: str, accent_hex: str, glyph: str, out_size: int = 64) -
 
 
 def render_custom_icon(out_size: int = 64) -> Image.Image:
-    return render_icon("custom", "#A7B4CC", "keyboard", out_size)
+    return render_icon("custom", "#E6708E", "keyboard", out_size)
 
 
 def make_plugin_icons(master: Path, static_dir: Path):
@@ -347,7 +151,10 @@ def render_device_preview(meta, pages, entries, custom, summary, ordered_pages, 
         entry = by_slug[slug]
         tile_img = render_key(entry)
         draw.rounded_rectangle([x - 2, y - 2, x + tile + 2, y + tile + 2], radius=19, fill=(0, 0, 0, 110))
-        paste_rounded(img, tile_img, (x, y), tile, 17)
+        tile_img = tile_img.resize((tile, tile), Image.LANCZOS)
+        mask = Image.new("L", (tile, tile), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, tile - 1, tile - 1], radius=17, fill=255)
+        img.paste(tile_img, (x, y), mask)
 
     draw.text((bx + 8, by + bh + 20), "Starter 15-key layout \u2014 drag these tiles from the plugin's action list.",
               font=font(20, "regular"), fill=text_muted)
@@ -356,7 +163,7 @@ def render_device_preview(meta, pages, entries, custom, summary, ordered_pages, 
     px, py = 1060, 252
     draw.text((px, py - 4), "Shortcut pages", font=font(25), fill=text_white)
     row_y = py + 52
-    for idx, page_id in enumerate(ordered_pages):
+    for page_id in ordered_pages:
         page = pages[page_id]
         accent = hx(page["accent"])
         draw.ellipse([px, row_y + 13, px + 16, row_y + 29], fill=rgba(accent, 255))
@@ -397,13 +204,14 @@ def render_device_preview(meta, pages, entries, custom, summary, ordered_pages, 
 
 def render_sample_sheet(entries, custom, out_path: Path):
     chosen = [
-        "global-page-edit", "global-save-project", "global-mark-in", "edit-add-edit",
-        "edit-ripple-delete", "edit-lock-audio-1", "cut-smart-insert", "media-import-media",
+        "global-play-stop", "global-undo", "global-loop-playback", "global-mark-in",
+        "media-import-media", "cut-razor", "cut-add-dissolve", "edit-add-edit",
+        "edit-ripple-delete", "edit-trim-mode", "edit-snapping", "edit-lock-audio-1",
         "fusion-add-tool", "fusion-spline-smooth", "color-add-serial", "color-grab-still",
-        "color-save-memory-1", "fairlight-track-groups-on-off", "fairlight-prev-clip-marker", "deliver-export-timeline",
+        "color-save-memory-1", "fairlight-add-crossfade", "deliver-export-timeline", None,
     ]
     by_slug = {e["slug"]: e for e in entries}
-    all_entries = [by_slug[s] for s in chosen] + [custom]
+    all_entries = [by_slug[s] if s else custom for s in chosen]
     cols, tile, gap = 4, 288, 22
     rows = (len(all_entries) + cols - 1) // cols
     W = 64 * 2 + cols * tile + (cols - 1) * gap
@@ -411,7 +219,7 @@ def render_sample_sheet(entries, custom, out_path: Path):
     img = gradient_bg(W, H, (21, 28, 43), (8, 11, 18))
     draw = ImageDraw.Draw(img, "RGBA")
     draw.text((64, 40), "Key tile samples", font=font(38), fill=(247, 250, 252, 255))
-    draw.text((66, 88), "Actual 144 px tiles shown at 2x. Windows key labels; macOS runtime uses Cmd / Option.",
+    draw.text((66, 88), "Every tile has its own icon, background pattern, glow and page colour. Windows key labels; macOS uses Cmd / Option.",
               font=font(17, "regular"), fill=(160, 173, 194, 255))
     for i, entry in enumerate(all_entries):
         r, c = divmod(i, cols)

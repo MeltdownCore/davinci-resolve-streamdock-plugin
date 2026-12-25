@@ -6,7 +6,7 @@
   "Category": "DaVinci Resolve",
   "Icon": "static/plugin-icon.png",
   "CategoryIcon": "static/category-icon.png",
-  "Version": "1.0.0",
+  "Version": "1.0.1",
   "CodePathWin": "plugin/index.js",
   "CodePathMac": "plugin/index.js",
   "OS": [

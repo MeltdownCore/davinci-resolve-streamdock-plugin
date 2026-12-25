@@ -189,7 +189,7 @@ def load_catalog():
         "page": "custom",
         "pageLabel": "Custom",
         "badge": "CUSTOM",
-        "accent": "#A7B4CC",
+        "accent": "#E6708E",
         "name": "Custom Shortcut (Record Keys)",
         "short": "Custom Shortcut",
         "note": "Record any key combination and give the key a short label.",

@@ -24,7 +24,9 @@ It includes **475 shortcut tiles across 8 pages** plus a **Custom Shortcut** key
 
 Total: **476 actions** (475 built-in shortcut keys + 1 Custom Shortcut action).
 
-Each key face shows the shortcut and its page. The plugin also includes:
+Each key face shows the shortcut, its page and its key combination. Every tile also has its own icon chip, background pattern, glow position and shade of its page colour, so keys on the same page are easy to tell apart.
+
+The plugin also includes:
 
 - A generated plugin icon and category icon.
 - A **Property Inspector** panel (click a key in Stream Controller) that shows the Windows and macOS keys, a short note, and a **Bring DaVinci Resolve to the front** switch.

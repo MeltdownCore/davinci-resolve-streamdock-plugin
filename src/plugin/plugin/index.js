@@ -504,9 +504,8 @@ function xmlEscape(value) {
   return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[ch]));
 }
 
-function wrapLabel(text, size) {
+function wrapLabel(text, size, maxW = 126) {
   const words = String(text).split(/\s+/).filter(Boolean);
-  const maxW = 130;
   const width = (value) => estimateTextWidth(value, size);
   const lines = [];
   let cur = '';
@@ -551,48 +550,78 @@ function customKeySvg(settings, width, height) {
   const X = (v) => +(v * W / 144).toFixed(2);
   const Y = (v) => +(v * H / 144).toFixed(2);
   const U = (v) => +(v * Math.min(W / 144, H / 144)).toFixed(2);
-  const accent = 'rgb(167,180,204)';
-  const darkText = 'rgb(11,16,25)';
-  const lightCap = 'rgb(238,243,250)';
+  // Rose theme that matches the generated custom-shortcut tile.
+  const accent = 'rgb(230,112,142)';
+  const accentBright = 'rgb(244,191,204)';
+  const darkText = 'rgb(9,14,23)';
+  const lightCap = 'rgb(239,237,245)';
   const parts = [];
   parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
-  parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="rgb(15,20,31)"/>`);
-  parts.push(`<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="${X(12)}" fill="rgb(15,20,31)" stroke="rgb(47,58,80)" stroke-width="1"/>`);
+  parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="rgb(25,19,33)"/>`);
+
+  // Soft top-right rose glow, built from solid rings for SVG Tiny 1.2.
+  parts.push(`<circle cx="${X(124)}" cy="${Y(16)}" r="${U(80)}" fill="rgb(49,33,49)"/>`);
+  parts.push(`<circle cx="${X(124)}" cy="${Y(16)}" r="${U(57)}" fill="rgb(66,41,58)"/>`);
+  parts.push(`<circle cx="${X(124)}" cy="${Y(16)}" r="${U(35)}" fill="rgb(88,50,69)"/>`);
+
+  // Dot pattern with a few cool violet dots for contrast.
+  for (let gy = 0; gy < 9; gy++) {
+    for (let gx = 0; gx < 9; gx++) {
+      const dx = 8 + gx * 15 + (gy % 2 ? 4.5 : 0);
+      const dy = 7 + gy * 15;
+      if (dx > 140) continue;
+      const t = (gx * 5 + gy * 7) % 5;
+      const dr = t === 0 ? 2.0 : t === 1 ? 1.3 : 1.7;
+      const fill = (gx + gy) % 3 === 0 ? 'rgb(49,40,73)' : (t === 0 ? 'rgb(86,48,65)' : 'rgb(58,36,53)');
+      parts.push(`<circle cx="${X(dx)}" cy="${Y(dy)}" r="${U(dr)}" fill="${fill}"/>`);
+    }
+  }
+
+  // Large faint record watermark.
+  parts.push(`<g transform="rotate(-7 ${X(100)} ${Y(68)})">`);
+  parts.push(`<circle cx="${X(100)}" cy="${Y(68)}" r="${U(25.5)}" fill="none" stroke="rgb(84,50,67)" stroke-width="${U(7.2)}"/>`);
+  parts.push(`<circle cx="${X(100)}" cy="${Y(68)}" r="${U(13.4)}" fill="rgb(84,50,67)"/>`);
+  parts.push('</g>');
+
+  // Coloured edge highlight.
+  parts.push(`<rect x="${X(1)}" y="${Y(1)}" width="${W - X(2)}" height="${H - Y(2)}" rx="${U(12)}" fill="none" stroke="rgb(97,63,82)" stroke-width="${U(1.1)}"/>`);
 
   // Badge.
   const badge = 'CUSTOM';
   const badgeSize = U(8.4);
-  const badgeW = 23 + estimateTextWidth(badge, 8.4) + 6;
-  parts.push(`<rect x="${X(9)}" y="${Y(8)}" width="${X(badgeW)}" height="${Y(17)}" rx="${U(8.5)}" fill="rgb(45,55,74)" stroke="${accent}" stroke-width="1"/>`);
-  parts.push(`<circle cx="${X(16.9)}" cy="${Y(16.5)}" r="${U(2.8)}" fill="${accent}"/>`);
-  parts.push(`<text x="${X(23)}" y="${Y(19.3)}" font-family="Arial" font-size="${badgeSize}" font-weight="bold" fill="rgb(225,232,244)" text-anchor="start">${badge}</text>`);
-  for (let i = 0; i < 3; i++) {
-    const len = [10, 6.5, 3.5][i];
-    parts.push(`<rect x="${X(134 - len)}" y="${Y(12.2 + i * 4.2)}" width="${X(len)}" height="${Y(2.1)}" rx="${U(1)}" fill="${accent}"/>`);
-  }
+  const badgeW = 23 + estimateTextWidth(badge, 8.4) + 7;
+  parts.push(`<rect x="${X(9)}" y="${Y(8)}" width="${X(badgeW)}" height="${Y(17)}" rx="${U(8.5)}" fill="rgb(76,46,63)" stroke="rgb(172,89,112)" stroke-width="${U(1)}"/>`);
+  parts.push(`<circle cx="${X(16.9)}" cy="${Y(16.5)}" r="${U(2.8)}" fill="rgb(234,133,159)"/>`);
+  parts.push(`<text x="${X(23)}" y="${Y(19.3)}" font-family="Arial" font-size="${badgeSize}" font-weight="bold" fill="${accentBright}" text-anchor="start">${badge}</text>`);
+
+  // Record icon chip, top right.
+  parts.push(`<rect x="${X(108.5)}" y="${Y(8)}" width="${X(26)}" height="${Y(26)}" rx="${U(8.5)}" fill="rgb(49,31,43)" stroke="rgb(186,102,127)" stroke-width="${U(1.1)}"/>`);
+  parts.push(`<circle cx="${X(121.5)}" cy="${Y(21)}" r="${U(5.8)}" fill="none" stroke="${accentBright}" stroke-width="${U(1.65)}"/>`);
+  parts.push(`<circle cx="${X(121.5)}" cy="${Y(21)}" r="${U(3.05)}" fill="${accentBright}"/>`);
 
   // Label + keycaps.
   const label = cleanLabel(settings && settings.label);
   const tokens = cleanTokens(settings && settings.keys);
-  let size = 20;
+  let size = 21.5;
   let lines = [label];
-  for (const s of [20, 18, 16, 14, 12.5, 11.5, 10, 9]) {
-    const candidate = wrapLabel(label, s);
-    if (candidate.length <= 3 && candidate.every((l) => estimateTextWidth(l, s) <= 130.5)) {
+  for (const s of [21.5, 20.5, 19.5, 18.5, 17.5, 16.5, 15.5, 14.5, 13.5, 12.5, 11.5, 10.5, 9.5]) {
+    const candidate = wrapLabel(label, s, 126);
+    if (candidate.length <= 3 && candidate.every((l) => estimateTextWidth(l, s) <= 127.5)) {
       size = s; lines = candidate; break;
     }
     size = s; lines = candidate;
   }
-  const labelCy = tokens ? 60 : 58;
-  const lh = size * 1.08;
+  const labelCy = tokens ? 61.5 : 58;
+  const lh = size * 1.07;
   lines.slice(0, 3).forEach((line, i) => {
     const cy = labelCy + (i - (lines.length - 1) / 2) * lh;
+    parts.push(`<text x="${X(72)}" y="${Y(cy + size * 0.35 + 1.15)}" font-family="Arial" font-size="${U(size)}" font-weight="bold" fill="rgb(11,8,17)" text-anchor="middle">${xmlEscape(line)}</text>`);
     parts.push(`<text x="${X(72)}" y="${Y(cy + size * 0.35)}" font-family="Arial" font-size="${U(size)}" font-weight="bold" fill="rgb(247,250,252)" text-anchor="middle">${xmlEscape(line)}</text>`);
   });
 
   if (!tokens) {
-    parts.push(`<text x="${X(72)}" y="${Y(86)}" font-family="Arial" font-size="${U(13)}" fill="rgb(164,177,197)" text-anchor="middle">Set keys</text>`);
-    parts.push(`<text x="${X(72)}" y="${Y(102)}" font-family="Arial" font-size="${U(13)}" fill="rgb(164,177,197)" text-anchor="middle">in panel</text>`);
+    parts.push(`<text x="${X(72)}" y="${Y(89)}" font-family="Arial" font-size="${U(13)}" fill="rgb(203,189,207)" text-anchor="middle">Set keys</text>`);
+    parts.push(`<text x="${X(72)}" y="${Y(105)}" font-family="Arial" font-size="${U(13)}" fill="rgb(203,189,207)" text-anchor="middle">in panel</text>`);
   } else {
     const caps = tokens.map((t) => ({ text: capLabel(t), mod: MODIFIERS.has(t) }));
     const measure = (c, cf) => estimateTextWidth(c.text, cf);
@@ -637,7 +666,8 @@ function customKeySvg(settings, width, height) {
         const cap = row.caps[i];
         const w = row.widths[i];
         const fill = cap.mod ? accent : lightCap;
-        parts.push(`<rect x="${X(x)}" y="${Y(y)}" width="${X(w)}" height="${Y(chosen.capH)}" rx="${U(5.5)}" fill="${fill}"/>`);
+        parts.push(`<rect x="${X(x + 0.4)}" y="${Y(y + 1.4)}" width="${X(w)}" height="${Y(chosen.capH)}" rx="${U(6)}" fill="rgb(13,10,19)"/>`);
+        parts.push(`<rect x="${X(x)}" y="${Y(y)}" width="${X(w)}" height="${Y(chosen.capH)}" rx="${U(6)}" fill="${fill}"/>`);
         parts.push(`<text x="${X(x + w / 2)}" y="${Y(y + chosen.capH / 2 + chosen.cf * 0.36)}" font-family="Arial" font-size="${U(chosen.cf)}" font-weight="bold" fill="${darkText}" text-anchor="middle">${xmlEscape(cap.text)}</text>`);
         x += w + chosen.gap;
       }

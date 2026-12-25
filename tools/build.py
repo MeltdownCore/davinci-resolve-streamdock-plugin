@@ -15,10 +15,10 @@ from render_assets import (  # noqa: E402
     render_custom_icon,
     render_device_preview,
     render_icon,
-    render_key,
     render_sample_sheet,
 )
 from shortcut_model import load_catalog  # noqa: E402
+from tile_art import render_key  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "plugin"
@@ -196,7 +196,10 @@ def build():
             files = sorted(p for p in bundle.rglob("*") if p.is_file())
             for path in files:
                 zf.write(path, f"{name}/{path.relative_to(bundle).as_posix()}")
+    verify_archive(archive_main, name, manifest)
     verify_archive(archive_official, name, manifest)
+    if archive_main.read_bytes() != archive_official.read_bytes():
+        raise ValueError("Release archives are not identical")
 
     print(f"Built {name}: {len(actions)} actions, {len(entries)} shortcut tiles")
     print(f"  bundle : {bundle}")

@@ -62,7 +62,7 @@
       return;
     }
 
-    document.documentElement.style.setProperty('--accent', entry.accent || '#a7b4cc');
+    document.documentElement.style.setProperty('--accent', entry.accent || '#e6708e');
     $('badgeText').textContent = entry.badge || entry.pageLabel || 'DAVINCI RESOLVE';
     $('name').textContent = entry.name;
     $('pageLine').innerHTML = '';
