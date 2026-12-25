@@ -1,0 +1,16 @@
+{
+  "page": "media",
+  "shortcuts": [
+    {"id":"import-media","name":"Import Media","short":"Import Media","keys":"Ctrl+I"},
+    {"id":"new-bin","name":"New Bin","short":"New Bin","keys":"Ctrl+Shift+N"},
+    {"id":"new-bin-tab","name":"New Bin Tab","short":"New Bin Tab","keys":"Ctrl+T"},
+    {"id":"close-bin-tab","name":"Close Bin Tab","short":"Close Bin Tab","keys":"Ctrl+W"},
+    {"id":"open-source-viewer","name":"Open Clip in Source Viewer","short":"Open in Source","keys":"Enter"},
+    {"id":"find-in-pool","name":"Find Clip in Media Pool","short":"Find in Pool","keys":"Alt+F"},
+    {"id":"create-subclip","name":"Create Subclip","short":"Create Subclip","keys":"Alt+B"},
+    {"id":"set-poster-frame","name":"Set Poster Frame","short":"Set Poster Frame","keys":"Ctrl+P"},
+    {"id":"clear-poster-frame","name":"Clear Poster Frame","short":"Clear Poster Frame","keys":"Alt+P"},
+    {"id":"rename-clip","name":"Rename Clip","short":"Rename Clip","keys":"F2"},
+    {"id":"remove-clips","name":"Remove Selected Clips from Media Pool","short":"Remove Clips","keys":"Delete","note":"Use with the Media Pool focused. Removes clips from the pool, not from disk.","mac":"Backspace"}
+  ]
+}

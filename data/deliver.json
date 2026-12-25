@@ -1,0 +1,11 @@
+{
+  "page": "deliver",
+  "shortcuts": [
+    {"id":"export-timeline","name":"Export Current Timeline","short":"Export Timeline","keys":"Ctrl+Shift+O","note":"Exports the current timeline as OTIO, AAF, XML or DRT."},
+    {"id":"fit-timeline","name":"Fit Timeline to Width","short":"Fit Timeline","keys":"Shift+Z"},
+    {"id":"mark-in","name":"Mark Render Range In Point","short":"Render Range In","keys":"I"},
+    {"id":"mark-out","name":"Mark Render Range Out Point","short":"Render Range Out","keys":"O"},
+    {"id":"prev-clip","name":"Previous Clip on Deliver Timeline","short":"Previous Clip","keys":"Up"},
+    {"id":"next-clip","name":"Next Clip on Deliver Timeline","short":"Next Clip","keys":"Down"}
+  ]
+}

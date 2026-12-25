@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DaVinci Resolve Shortcut</title>
+  <link rel="stylesheet" href="../pi.css">
+</head>
+<body>
+  <div class="top">
+    <img id="tile" class="tile" alt="">
+    <div class="top-text">
+      <div class="badge"><span class="dot"></span><span id="badgeText">DAVINCI RESOLVE</span></div>
+      <div class="name" id="name">Loading shortcut…</div>
+      <div class="page-line" id="pageLine"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Shortcut keys</div>
+    <div class="keyrow"><div class="oslabel">Windows</div><div class="caps" id="winCaps"></div></div>
+    <div class="keyrow"><div class="oslabel">macOS</div><div class="caps" id="macCaps"></div></div>
+  </div>
+
+  <div class="card note-card hidden" id="noteCard">
+    <div class="card-title">Note</div>
+    <div class="note" id="note"></div>
+  </div>
+
+  <div class="card">
+    <label class="check">
+      <input type="checkbox" id="focus">
+      <span class="chk-text">Bring DaVinci Resolve to the front
+        <span class="chk-sub">Focuses the Resolve window before sending the shortcut. Turn off to send keys to whichever app is active.</span>
+      </span>
+    </label>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div class="footer-hint"><b>Tip:</b> With Resolve focus on, a red alert means Resolve was not running or another app blocked the key send. Turn the option off to send keys to the active app. On first use, your computer may ask to let Stream Controller control other apps.</div>
+
+  <script src="../catalog.js"></script>
+  <script src="pi.js"></script>
+</body>
+</html>

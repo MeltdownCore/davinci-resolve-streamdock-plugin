@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DaVinci Resolve Custom Shortcut</title>
+  <link rel="stylesheet" href="../pi.css">
+</head>
+<body>
+  <div class="top">
+    <img class="tile" src="../../images/keys/custom-shortcut.png" alt="Custom shortcut key">
+    <div class="top-text">
+      <div class="badge"><span class="dot"></span><span id="badgeText">CUSTOM</span></div>
+      <div class="name">Custom Shortcut</div>
+      <div class="page-line">Record any DaVinci Resolve shortcut, including ones you remapped.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="field-label" for="labelInput">Key label</label>
+    <input class="text-input" id="labelInput" type="text" maxlength="18" placeholder="e.g. Add Marker" autocomplete="off" spellcheck="false">
+    <div class="hint">Shown on the key face. Leave it empty to use the key combination as the label.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Recorded shortcut</div>
+    <div class="combo-box" id="comboBox"></div>
+    <div class="held-row" id="heldRow"></div>
+    <div class="record-row">
+      <button type="button" class="btn record" id="recordBtn">Record shortcut</button>
+      <button type="button" class="btn small" id="clearBtn">Clear</button>
+    </div>
+    <div class="hint">Click <b>Record shortcut</b>, then press the keys. Press <b>Esc</b> to cancel. Use up to three modifiers plus one main key.</div>
+  </div>
+
+  <div class="card">
+    <label class="check">
+      <input type="checkbox" id="focus">
+      <span class="chk-text">Bring DaVinci Resolve to the front
+        <span class="chk-sub">Focuses the Resolve window before sending the shortcut. Turn off to send keys to whichever app is active.</span>
+      </span>
+    </label>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div class="footer-hint"><b>Works with any shortcut:</b> letters, numbers, F1–F20, arrows, Space, Tab, Enter, Backspace, Delete, and common symbol keys. Add as many Custom Shortcut keys to your deck as you need. With Resolve focus on, the key shows a red alert when Resolve is not running.</div>
+
+  <script src="pi.js"></script>
+</body>
+</html>

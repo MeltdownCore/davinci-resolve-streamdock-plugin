@@ -1,0 +1,20 @@
+{
+  "plugin": {
+    "id": "com.freebuff.streamdock.davinci",
+    "name": "DaVinci Resolve Shortcuts",
+    "category": "DaVinci Resolve",
+    "author": "Freebuff",
+    "version": "1.0.0",
+    "description": "400+ one-touch shortcut keys for DaVinci Resolve, plus a custom shortcut recorder. Works on Windows and macOS."
+  },
+  "pages": {
+    "global": { "label": "Global", "badge": "GLOBAL", "accent": "#F6B545", "glyph": "compass", "summary": "Works on every page" },
+    "media": { "label": "Media", "badge": "MEDIA", "accent": "#45B8F5", "glyph": "folder", "summary": "Import, bins and source viewer" },
+    "cut": { "label": "Cut", "badge": "CUT", "accent": "#FF7A66", "glyph": "scissors", "summary": "Fast cutting and trimming" },
+    "edit": { "label": "Edit", "badge": "EDIT", "accent": "#809CFF", "glyph": "timeline", "summary": "Timeline editing, trimming and tracks" },
+    "fusion": { "label": "Fusion", "badge": "FUSION", "accent": "#BE8CFF", "glyph": "nodes", "summary": "Nodes, viewers, splines and masks" },
+    "color": { "label": "Color", "badge": "COLOR", "accent": "#39D99A", "glyph": "wheel", "summary": "Nodes, stills, memories and tracking" },
+    "fairlight": { "label": "Fairlight", "badge": "FAIRLIGHT", "accent": "#FFA24A", "glyph": "wave", "summary": "Audio editing, navigation and track groups" },
+    "deliver": { "label": "Deliver", "badge": "DELIVER", "accent": "#35D5E8", "glyph": "render", "summary": "Render range and timeline export" }
+  }
+}
